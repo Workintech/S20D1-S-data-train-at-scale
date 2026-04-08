@@ -1,0 +1,211 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.6, pytest-9.0.3, pluggy-1.6.0 -- /home/bariscan/.pyenv/versions/3.10.6/envs/taxifare-env-310/bin/python
+cachedir: .pytest_cache
+rootdir: /home/bariscan/code/Workintech/S20D1-S-data-train-at-scale/tests
+configfile: pytest_kitt.ini
+plugins: anyio-4.13.0
+collecting ... collected 8 items
+
+tests/train_at_scale/test_clean.py::test_clean_data PASSED               [ 12%]
+tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_preprocess_and_train FAILED [ 25%]
+tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_pred FAILED [ 37%]
+tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_preprocess FAILED [ 50%]
+tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_train FAILED [ 62%]
+tests/train_at_scale/test_model.py::test_model_can_fit FAILED            [ 75%]
+tests/train_at_scale/test_notebook.py::TestNotebook::test_y_pred FAILED  [ 87%]
+tests/train_at_scale/test_processor_pipeline.py::test_preprocess_features PASSED [100%]
+
+=================================== FAILURES ===================================
+________________ TestMainLocal.test_route_preprocess_and_train _________________
+
+self = <tests.train_at_scale.test_main_local.TestMainLocal object at 0x7a3ec5ddaad0>
+
+    def test_route_preprocess_and_train(self):
+    
+        # 1) SETUP
+        data_query_path = Path(LOCAL_DATA_PATH).joinpath("raw",f"query_{MIN_DATE}_{MAX_DATE}_{DATA_SIZE}.csv")
+        data_query_exists = data_query_path.is_file()
+    
+        if data_query_exists:
+            # We start from a blank state. No cached files
+            shutil.copyfile(data_query_path, f'{data_query_path}_backup')
+            data_query_path.unlink()
+    
+        # 2) ACT
+        from taxifare.interface.main_local import preprocess_and_train
+    
+        # Check route runs correctly
+>       preprocess_and_train(min_date=MIN_DATE, max_date=MAX_DATE)
+E       TypeError: preprocess_and_train() got an unexpected keyword argument 'min_date'
+
+tests/train_at_scale/test_main_local.py:36: TypeError
+----------------------------- Captured stderr call -----------------------------
+2026-04-09 01:27:09.828662: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX_VNNI FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-04-09 01:27:10.047259: I tensorflow/core/util/util.cc:169] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-04-09 01:27:10.060940: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-04-09 01:27:10.061024: I tensorflow/stream_executor/cuda/cudart_stub.cc:29] Ignore above cudart dlerror if you do not have a GPU set up on your machine.
+2026-04-09 01:27:10.119880: E tensorflow/stream_executor/cuda/cuda_blas.cc:2981] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-04-09 01:27:11.386051: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer.so.7'; dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory
+2026-04-09 01:27:11.386233: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libnvinfer_plugin.so.7'; dlerror: libnvinfer_plugin.so.7: cannot open shared object file: No such file or directory
+2026-04-09 01:27:11.386246: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Cannot dlopen some TensorRT libraries. If you would like to use Nvidia GPU with TensorRT, please make sure the missing libraries mentioned above are installed properly.
+________________________ TestMainLocal.test_route_pred _________________________
+
+self = <tests.train_at_scale.test_main_local.TestMainLocal object at 0x7a3ec5dd87c0>
+
+    def test_route_pred(self):
+        from taxifare.interface.main_local import pred
+    
+>       y_pred = pred()
+
+tests/train_at_scale/test_main_local.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+X_pred =             pickup_datetime  ...  passenger_count
+0 2013-07-06 17:18:00+00:00  ...                1
+
+[1 rows x 6 columns]
+
+    def pred(X_pred: pd.DataFrame = None) -> np.ndarray:
+        """
+        Kaydedilmiş modeli yükler ve tahmin yapar
+        """
+        print(Fore.MAGENTA + "\n⭐️ Kullanım Durumu: Tahmin" + Style.RESET_ALL)
+    
+        if X_pred is None:
+            X_pred = pd.DataFrame(dict(
+                pickup_datetime=[pd.Timestamp("2013-07-06 17:18:00", tz='UTC')],
+                pickup_longitude=[-73.950655],
+                pickup_latitude=[40.783282],
+                dropoff_longitude=[-73.984365],
+                dropoff_latitude=[40.769802],
+                passenger_count=[1],
+            ))
+    
+        model = load_model() #
+        X_processed = preprocess_features(X_pred) #
+>       y_pred = model.predict(X_processed)
+E       AttributeError: 'NoneType' object has no attribute 'predict'
+
+taxifare/interface/main_local.py:72: AttributeError
+----------------------------- Captured stdout call -----------------------------
+[35m
+⭐️ Kullanım Durumu: Tahmin[0m
+[34m
+Load latest model from local registry...[0m
+_____________________ TestMainLocal.test_route_preprocess ______________________
+
+self = <tests.train_at_scale.test_main_local.TestMainLocal object at 0x7a3ec5e035b0>
+fixture_query_1k =      fare_amount           pickup_datetime  ...  dropoff_latitude  passenger_count
+0            8.9 2009-01-15 09:22:3...           4
+454          8.5 2014-12-27 16:47:42+00:00  ...         40.771263                4
+
+[455 rows x 7 columns]
+fixture_processed_1k =            0    1    2    3    4    5   ...   60   61   62   63   64         65
+0    0.000000  0.0  0.0  0.0  1.0  0.0...0.0   6.500000
+446  0.428571  0.0  0.0  0.0  0.0  0.0  ...  0.0  0.0  0.0  0.0  0.0   8.500000
+
+[447 rows x 66 columns]
+
+    def test_route_preprocess(self, fixture_query_1k: pd.DataFrame, fixture_processed_1k: pd.DataFrame):
+>       from taxifare.interface.main_local import preprocess
+E       ImportError: cannot import name 'preprocess' from 'taxifare.interface.main_local' (/home/bariscan/code/Workintech/S20D1-S-data-train-at-scale/taxifare/interface/main_local.py)
+
+tests/train_at_scale/test_main_local.py:67: ImportError
+________________________ TestMainLocal.test_route_train ________________________
+
+self = <tests.train_at_scale.test_main_local.TestMainLocal object at 0x7a3ec5e03310>
+
+    def test_route_train(self):
+    
+        # SETUP
+        data_processed_path = Path(LOCAL_DATA_PATH).joinpath("processed",f"processed_{MIN_DATE}_{MAX_DATE}_{DATA_SIZE}.csv")
+        data_processed_exists = data_processed_path.is_file()
+        if data_processed_exists:
+            shutil.copyfile(data_processed_path, f'{data_processed_path}_backup')
+            data_processed_path.unlink()
+    
+        data_processed_fixture_path = "https://storage.googleapis.com/datascience-mlops/taxi-fare-ny/solutions/data_processed_fixture_2009-01-01_2015-01-01_1k.csv"
+        os.system(f"curl {data_processed_fixture_path} > {data_processed_path}")
+    
+        # ACT
+>       from taxifare.interface.main_local import train
+E       ImportError: cannot import name 'train' from 'taxifare.interface.main_local' (/home/bariscan/code/Workintech/S20D1-S-data-train-at-scale/taxifare/interface/main_local.py)
+
+tests/train_at_scale/test_main_local.py:126: ImportError
+----------------------------- Captured stderr call -----------------------------
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100  153k  100  153k    0     0   158k      0 --:--:-- --:--:-- --:--:--  158k
+______________________________ test_model_can_fit ______________________________
+
+fixture_processed_1k =            0    1    2    3    4    5   ...   60   61   62   63   64         65
+0    0.000000  0.0  0.0  0.0  1.0  0.0...0.0   6.500000
+446  0.428571  0.0  0.0  0.0  0.0  0.0  ...  0.0  0.0  0.0  0.0  0.0   8.500000
+
+[447 rows x 66 columns]
+
+    def test_model_can_fit(fixture_processed_1k):
+    
+        from taxifare.ml_logic.model import initialize_model,compile_model, train_model
+        fixture_X_processed = fixture_processed_1k.to_numpy()[:,:-1]
+        fixture_y = fixture_processed_1k.to_numpy()[:,-1]
+        model = initialize_model(fixture_X_processed.shape[1:])
+        model = compile_model(model, learning_rate=0.001)
+>       model, history = train_model(model=model,
+                                     X=fixture_X_processed,
+                                     y=fixture_y,
+                                     validation_split=0.3)
+E       TypeError: train_model() got an unexpected keyword argument 'validation_split'
+
+tests/train_at_scale/test_model.py:12: TypeError
+----------------------------- Captured stdout call -----------------------------
+✅ model.py: Model başlatıldı
+✅ model.py: Model derlendi
+----------------------------- Captured stderr call -----------------------------
+2026-04-09 01:27:18.824632: I tensorflow/stream_executor/cuda/cuda_gpu_executor.cc:966] could not open file to read NUMA node: /sys/bus/pci/devices/0000:01:00.0/numa_node
+Your kernel may have been built without NUMA support.
+2026-04-09 01:27:18.825034: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudart.so.11.0'; dlerror: libcudart.so.11.0: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825164: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcublas.so.11'; dlerror: libcublas.so.11: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825263: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcublasLt.so.11'; dlerror: libcublasLt.so.11: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825360: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcufft.so.10'; dlerror: libcufft.so.10: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825450: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcurand.so.10'; dlerror: libcurand.so.10: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825544: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcusolver.so.11'; dlerror: libcusolver.so.11: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825634: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcusparse.so.11'; dlerror: libcusparse.so.11: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825726: W tensorflow/stream_executor/platform/default/dso_loader.cc:64] Could not load dynamic library 'libcudnn.so.8'; dlerror: libcudnn.so.8: cannot open shared object file: No such file or directory
+2026-04-09 01:27:18.825746: W tensorflow/core/common_runtime/gpu/gpu_device.cc:1934] Cannot dlopen some GPU libraries. Please make sure the missing libraries mentioned above are installed properly if you would like to use GPU. Follow the guide at https://www.tensorflow.org/install/gpu for how to download and setup the required libraries for your platform.
+Skipping registering GPU devices...
+2026-04-09 01:27:18.826376: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX2 AVX_VNNI FMA
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+___________________________ TestNotebook.test_y_pred ___________________________
+../../../.pyenv/versions/3.10.6/envs/taxifare-env-310/lib/python3.10/site-packages/nbresult/__init__.py:96: in setUp
+    result_file = _locate_pickle(name)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'notebook'
+
+    def _locate_pickle(name):
+        '''Find pickle file based on its name.
+        Assumes unicity of pickle name from first `tests` parent folder above cwd
+        '''
+        cwd = os.getcwd()
+    
+        while not os.path.isdir(os.path.join(cwd, 'tests')):
+            cwd = os.path.dirname(cwd)
+            if cwd == os.sep:
+                raise NameError(
+                    "Could not find /tests directory in any parent folder")
+    
+>       pickle_path = glob.glob(
+            os.path.abspath(os.path.join(cwd, '**', f'{name}.pickle')), recursive=True)[0]
+E       IndexError: list index out of range
+
+../../../.pyenv/versions/3.10.6/envs/taxifare-env-310/lib/python3.10/site-packages/nbresult/__init__.py:113: IndexError
+=========================== short test summary info ============================
+FAILED tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_preprocess_and_train
+FAILED tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_pred
+FAILED tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_preprocess
+FAILED tests/train_at_scale/test_main_local.py::TestMainLocal::test_route_train
+FAILED tests/train_at_scale/test_model.py::test_model_can_fit - TypeError: tr...
+FAILED tests/train_at_scale/test_notebook.py::TestNotebook::test_y_pred - Ind...
+=================== 6 failed, 2 passed, 3 warnings in 13.89s ===================
